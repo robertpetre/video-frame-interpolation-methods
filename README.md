@@ -1,79 +1,103 @@
 # Comparative Analysis of Video Frame Interpolation Methods
 
-## 1. Descrierea proiectului
+Aplicație Python pentru interpolare video ×2 și comparația a trei metode:
+**blending**, **optical flow Farnebäck** și **RIFE preantrenat**.
+Interfața Gradio permite compararea sincronizată a cadrelor, zoom comun și evaluarea
+PSNR/SSIM față de cadre originale ascunse metodelor.
 
-Proiectul isi propune studiul, implementarea si evaluarea comparativa a mai multor metode de interpolare a cadrelor video, cu scopul de a creste rata de cadre a unui videoclip prin generarea unor cadre intermediare.
+## Instalare și pornire
 
-Interpolarea video reprezinta procesul de estimare a unuia sau mai multor cadre inexistente intre doua cadre consecutive. Aceasta tehnologie poate fi utilizata pentru cresterea fluiditatii videoclipurilor, generarea efectelor slow-motion, restaurarea continutului video si imbunatatirea experientei vizuale.
+Folosește Python 3.10–3.12; configurația verificată local este Python 3.12 pe Apple Silicon.
 
-Proiectul va analiza atat calitatea cadrelor generate, cat si performanta computationala a algoritmilor utilizati, urmarind identificarea avantajelor si limitarilor fiecarei abordari.
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e '.[rife,demo]'
+vfi setup-rife
+vfi app
+```
 
-## 2. Obiective
+Deschide **http://127.0.0.1:7860**. Dacă mediul virtual și RIFE sunt deja pregătite:
 
-- Studierea principalelor tehnici de interpolare a cadrelor video.
-- Selectarea si integrarea mai multor algoritmi de interpolare.
-- Dezvoltarea unei aplicatii demonstrative pentru procesarea videoclipurilor.
-- Compararea calitatii cadrelor generate folosind metrici obiective.
-- Evaluarea timpului de procesare si a cerintelor computationale.
-- Analizarea comportamentului algoritmilor in scenarii cu miscare rapida, schimbari de perspectiva si ocluziuni.
-- Identificarea situatiilor in care fiecare metoda ofera rezultate mai bune.
+```bash
+.venv/bin/vfi app
+```
 
-## 3. Metodologie propusa
+FFmpeg este disponibil prin `imageio-ffmpeg`; instalarea separată nu este obligatorie.
+`vfi setup-rife` descarcă sursa oficială și checkpoint-ul paper IFNet, cu versiune și
+SHA-256 verificate. RIFE_m, HD și Practical-RIFE au arhitecturi diferite.
 
-Vor fi investigate atat metode clasice bazate pe estimarea miscarii (*Optical Flow*), cat si metode moderne bazate pe *Deep Learning*.
+Dacă descărcarea Google Drive este limitată, descarcă [arhiva oficială RIFE](https://drive.google.com/file/d/1h42aGYPNJn2q8j_GVkS_yDu__G_UZ2GX/view),
+pune `flownet.pkl` în `weights/rife/` și reia `vfi setup-rife`.
 
-Printre algoritmii avuti in vedere se numara:
+## Exemple esențiale
 
-- **RIFE (Real-Time Intermediate Flow Estimation)**
-- **AMT (All-Pairs Multi-Field Transforms)**
-- **FILM (Frame Interpolation for Large Motion)**
-- Alte metode relevante, in functie de rezultatele cercetarii si de fezabilitatea implementarii.
+În [test_videos/](test_videos/README.md) sunt două fragmente din secvența publică
+**Mobile and Calendar**, cu mingea, trenul și calendarul:
 
-Selectia finala a algoritmilor va fi stabilita in etapa de cercetare.
+- **mobile_original_30fps.mp4** — pentru evaluare cu cadre ascunse și metrici;
+- **mobile_7_5fps.mp4** — pentru interpolarea unui videoclip cu FPS redus.
 
-Pentru evaluare, vor fi utilizate videoclipuri cu rata de cadre ridicata, din care vor fi eliminate periodic cadre pentru simularea unui videoclip cu FPS redus.
+Ambele au aproximativ 4 secunde, 352×288 pixeli și nu au audio. Proveniența este
+în README-ul exemplelor și în metadatele JSON.
 
-Algoritmii vor incerca reconstruirea cadrelor eliminate, iar rezultatele vor fi comparate cu imaginile originale.
+## Comparație în aplicație
 
-## 4. Evaluarea performantei
+1. Încarcă un videoclip cu FPS constant, de maximum 5 secunde.
+2. În **Compare all 3 methods**, apasă **Generate all 3 methods**.
+3. Selectorul comun afișează același indice și timp în toate cele trei imagini.
+4. Folosește **Next generated frame** și zoom-ul comun pentru a observa diferențele.
+5. Cele trei MP4-uri se găsesc în **Full videos and downloads**.
 
-Comparatia dintre metode va urmari mai multe criterii:
+Cadrele de inspecție sunt PNG-uri înainte de compresia MP4. Schimbarea selectorului
+nu rulează din nou modelele. Playerele video sunt independente; inspecția sincronizată
+folosește cele trei imagini. Fila **Single method** permite procesarea cu o singură metodă.
 
-**Calitatea imaginii:**
-- PSNR (Peak Signal-to-Noise Ratio)
-- SSIM (Structural Similarity Index)
-- LPIPS (Learned Perceptual Image Patch Similarity), daca este aplicabil
+### PSNR și SSIM pentru cadrul selectat
 
-**Performanta computationala:**
-- Timpul de procesare
-- Numarul de cadre procesate pe secunda
-- Consumul de resurse hardware, in functie de posibilitatile de masurare
+Încarcă **mobile_original_30fps.mp4** și selectează un mod **Evaluate** înainte de generare:
 
-**Evaluare vizuala:**
-- Calitatea interpolarii in scene cu miscare rapida
-- Artefacte vizuale si deformari ale obiectelor
-- Comportamentul in cazul ocluziunilor si al schimbarilor bruste de scena
+| Opțiune | Intrare pentru metode | Ieșire ×2 | Referință pentru cadrele generate |
+|---|---|---|---|
+| Keep one in 2 | ~15 FPS | ~30 FPS | Cadrele originale eliminate |
+| Keep one in 4 | ~7,5 FPS | ~15 FPS | Cadrele originale de la mijlocul fiecărui interval |
 
-Testele vor urmari conditii comparabile pentru fiecare algoritm, utilizand aceleasi videoclipuri, rezolutii si configuratii hardware, acolo unde este posibil.
+Metodele primesc numai cadrele păstrate. Cadrele intermediare originale sunt folosite
+exclusiv pentru evaluare. Cu stride 4, cadrul 25 din rezultat este comparat cu cadrul
+50 din sursă. PSNR mai mare și SSIM mai aproape de 1 sunt preferabile.
 
-## 5. Aplicatia demonstrativa
+Scorurile sunt calculate pe cadrul RGB întreg, în float32 `[0,1]`, înainte de compresie.
+Zoom-ul nu le modifică. Cadrele originale copiate au PSNR infinit și SSIM 1, etichetate
+explicit; ultimul cadru repetat nu este evaluat. În modul **Interpolate uploaded video
+(no reference)** se afișează **N/A**.
 
-Se urmareste dezvoltarea unei aplicatii care sa permita:
+## Comenzi pentru procesare și benchmark
 
-- Incarcarea unui videoclip.
-- Selectarea metodei de interpolare.
-- Generarea cadrelor intermediare.
-- Vizualizarea si exportul videoclipului rezultat.
-- Compararea vizuala a rezultatelor obtinute prin metode diferite.
-- Afisarea metricilor de calitate si performanta.
+```bash
+vfi video test_videos/mobile_7_5fps.mp4 --method rife --output outputs/mobile_rife.mp4
 
-## 6. Tehnologii avute in vedere
+vfi prepare middlebury
+vfi evaluate --manifest data/middlebury/manifest.json \
+  --methods blending flow rife --device cpu --output results/my_run
+```
 
-- Python
-- OpenCV
-- PyTorch
-- NumPy
-- FFmpeg
-- Gradio sau o interfata similara
+Middlebury OTHER conține 12 triplete complete cu referințe originale. Evaluarea exportă
+CSV/JSON, parametrii experimentului, predicții și comparații vizuale. Un director de
+rezultate existent nu se suprascrie; folosește un nume nou pentru fiecare experiment.
 
-Lista tehnologiilor poate fi ajustata pe parcursul dezvoltarii.
+`--device auto` selectează CUDA dacă este disponibil, altfel CPU. MPS nu este activat
+pentru sursa RIFE aleasă. `--threads 2` controlează firele PyTorch CPU.
+Latența exclude I/O, metricile și încărcarea modelului. FPS-ul de procesare înseamnă
+cadre intermediare generate/secundă, separat de FPS-ul videoclipului exportat.
+
+## Structură și limite
+
+- `vfi/`: metode, imagini, date, video, comparație, metrici, CLI și interfață.
+- `pyproject.toml`: dependențe și configurarea comenzii `vfi`.
+- `test_videos/`: cele două clipuri și proveniența lor.
+
+Demo-ul limitează durata, rezoluția și memoria; exportul H.264 este fără audio.
+Videoclipurile cu FPS variabil trebuie convertite la CFR înainte. Optical flow este un
+baseline fără tratare explicită a ocluziunilor. Setul mic Middlebury susține concluzii
+preliminare, nu un clasament general.
+

@@ -211,6 +211,37 @@ tempCodeRunnerFile.py
 # PyPI configuration file
 .pypirc
 
+# Downloaded datasets, upstream model source and checkpoints
+data/
+external/
+weights/
+outputs/
+.mplconfig/
+
+# Local presentation materials and their generators
+/presentation/
+/vfi/report.py
+/vfi/short_report.py
+
+# Keep only runtime/reproduction utilities in Git
+/scripts/*
+!/scripts/prepare_test_clip.py
+!/scripts/smoke_demo.py
+!/scripts/package_source.py
+
+# Local documentation
+/docs/
+
+# Experiments can be regenerated with `vfi evaluate`
+/results/
+
+# Essential demo inputs and provenance only
+/test_videos/*
+!/test_videos/README.md
+!/test_videos/mobile_original_30fps.mp4
+!/test_videos/mobile_7_5fps.mp4
+!/test_videos/mobile_7_5fps.json
+
 # Marimo
 marimo/_static/
 marimo/_lsp/

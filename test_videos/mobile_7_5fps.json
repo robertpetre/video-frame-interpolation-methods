@@ -1,0 +1,21 @@
+{
+  "title": "Mobile and Calendar",
+  "synthetic": false,
+  "collection": "https://media.xiph.org/video/derf/",
+  "source": {
+    "url": "https://media.xiph.org/video/derf/y4m/mobile_cif.y4m",
+    "file": "mobile_cif.y4m",
+    "sha256": "8b32924ea00ef3bd52f7ddafd3ceb55d2bb331610b59957c5c3cc9628f9e0d90"
+  },
+  "source_fps": 29.97002997002997,
+  "duration_seconds": 4.0040000000000004,
+  "keep_every_nth_frame": 4,
+  "fps": 7.492507492507492,
+  "frames": 30,
+  "size": [
+    352,
+    288
+  ],
+  "encoding": "H.264, CRF 18, no audio",
+  "purpose": "Visual interpolation demonstration, not the M2 benchmark"
+}
