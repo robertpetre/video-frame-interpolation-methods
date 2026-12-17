@@ -7,9 +7,41 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from .data import safe_extract
+from .data import download, safe_extract
 from .io import write_json
 from .methods import RIFE_COMMIT, RIFE_SHA256, RIFE_URL, RIFE_WEIGHTS_URL
+
+
+def setup_amt(repo="external/AMT", weights="weights/amt/amt-s.pth"):
+    from .amt import AMT_COMMIT, AMT_SHA256, AMT_URL, AMT_WEIGHTS_URL
+
+    repo, weights = Path(repo).resolve(), Path(weights).resolve()
+    if not repo.exists():
+        repo.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["git", "clone", "--no-checkout", AMT_URL + ".git", str(repo)], check=True)
+        subprocess.run(["git", "checkout", "--detach", AMT_COMMIT], cwd=repo, check=True)
+    actual = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+    if actual != AMT_COMMIT:
+        raise RuntimeError(f"AMT source differs from pinned commit {AMT_COMMIT}; use --amt-repo.")
+    info = download(AMT_WEIGHTS_URL, weights)
+    if info["sha256"] != AMT_SHA256:
+        raise RuntimeError("AMT-S checkpoint SHA-256 mismatch; remove the file and retry setup-amt.")
+    provenance = {"source": AMT_URL, "commit": actual, "architecture": "AMT-S",
+                  "checkpoint_url": AMT_WEIGHTS_URL, "checkpoint_sha256": info["sha256"]}
+    write_json(weights.parent / "provenance.json", provenance)
+    return provenance
+
+
+def setup_lpips(cache="weights/torch/hub"):
+    from .metrics import ALEXNET_FILE, ALEXNET_SHA256, ALEXNET_URL, LPIPSMetric
+
+    cache = Path(cache).resolve()
+    info = download(ALEXNET_URL, cache / "checkpoints" / ALEXNET_FILE)
+    if info["sha256"] != ALEXNET_SHA256:
+        raise RuntimeError("LPIPS AlexNet checkpoint SHA-256 mismatch; remove it and retry.")
+    metadata = LPIPSMetric(device="cpu", cache=cache).metadata()
+    write_json(cache / "lpips_provenance.json", metadata)
+    return metadata
 
 
 def setup_rife(repo="external/RIFE", weights="weights/rife/flownet.pkl"):

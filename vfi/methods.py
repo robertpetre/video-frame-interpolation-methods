@@ -15,6 +15,7 @@ RIFE_COMMIT = "5d8adbdd40e12c2c8f91930eff838aebe561c086"
 RIFE_URL = "https://github.com/hzwer/ECCV2022-RIFE"
 RIFE_WEIGHTS_URL = "https://drive.google.com/file/d/1h42aGYPNJn2q8j_GVkS_yDu__G_UZ2GX/view"
 RIFE_SHA256 = "2b48d6f7c7c09c109ad50372e9d9dc722a75859dc20e8832a62826ecede35ad3"
+METHOD_NAMES = ("blending", "flow", "rife", "amt")
 
 
 class Blending:
@@ -170,5 +171,11 @@ def make_method(name, **kwargs):
     if name == "flow":
         return OpticalFlow()
     if name == "rife":
-        return RIFE(**kwargs)
+        return RIFE(**{key: value for key, value in kwargs.items()
+                       if key in {"repo", "weights", "device"}})
+    if name == "amt":
+        from .amt import AMT
+        return AMT(repo=kwargs.get("amt_repo", "external/AMT"),
+                   weights=kwargs.get("amt_weights", "weights/amt/amt-s.pth"),
+                   device=kwargs.get("device", "auto"))
     raise ValueError(f"Unknown method: {name}")

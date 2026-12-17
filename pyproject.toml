@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vfi-methods"
-version = "0.1.0"
-description = "Reproducible video frame interpolation comparison for Milestone 2"
+version = "0.2.0"
+description = "Reproducible video frame interpolation comparison with RIFE, AMT and LPIPS"
 requires-python = ">=3.10"
 dependencies = [
   "numpy==1.26.4",
@@ -17,6 +17,9 @@ dependencies = [
 
 [project.optional-dependencies]
 rife = ["torch>=2.5,<3", "gdown==5.2.0"]
+amt = ["torch>=2.5,<3"]
+perceptual = ["torch>=2.5,<3", "torchvision>=0.20,<1", "lpips==0.1.4"]
+vimeo = ["pyarrow==19.0.1"]
 demo = ["gradio==5.49.1"]
 dev = ["pytest==8.3.3", "ruff==0.9.10"]
 
